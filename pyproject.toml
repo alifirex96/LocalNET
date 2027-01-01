@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61"]
+requires = ["setuptools>=77.0.3"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,9 +7,9 @@ name = "localnet"
 dynamic = ["version"]
 description = "Портативный LAN-мессенджер и файлообменник без центрального сервера"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 requires-python = ">=3.10"
-dependencies = ["pyzmq>=25.0"]
+dependencies = []
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: Microsoft :: Windows",
@@ -18,13 +18,18 @@ classifiers = [
     "Topic :: Communications :: File Sharing",
 ]
 
+[project.urls]
+Homepage = "https://github.com/alifirex96/LocalNET"
+Issues = "https://github.com/alifirex96/LocalNET/issues"
+
 [project.optional-dependencies]
+zmq = ["pyzmq>=25.0"]
 dnd = ["tkinterdnd2>=0.4"]
 images = ["Pillow>=9.1"]
-dev = ["pytest>=7.0", "pyinstaller>=6.0", "tkinterdnd2>=0.4", "Pillow>=9.1"]
+dev = ["pyzmq>=25.0", "pytest>=7.0", "pyinstaller>=6.0", "tkinterdnd2>=0.4", "Pillow>=9.1"]
 
 [project.scripts]
-localnet-cli = "localnet.__main__:main"
+localnet-cli = "localnet.__main__:cli_main"
 
 [project.gui-scripts]
 localnet = "localnet.__main__:main"

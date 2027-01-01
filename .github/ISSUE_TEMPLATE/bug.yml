@@ -1,0 +1,42 @@
+name: Bug report / Ошибка
+description: Report a reproducible problem without private data / Опишите ошибку без личных данных
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For sensitive reports see SECURITY.md. Please do not attach configs, messages, credentials, IP addresses or private files.
+        Не прикладывайте настройки, переписку, ключи, сетевые адреса и личные файлы.
+  - type: input
+    id: version
+    attributes:
+      label: LocalNET version or commit / Версия или коммит
+      placeholder: 0.5.0rc1
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, package and Python if applicable / ОС, сборка и версия Python
+      placeholder: Windows 11 desktop + Ubuntu 22.04 Python 3.10
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги для повторения
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and actual results / Что ожидалось и что произошло
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Local demo / Проверка на одном компьютере
+      options:
+        - Not run or unavailable / Не запускал или недоступна
+        - Passed / Успешно
+        - Failed / Ошибка

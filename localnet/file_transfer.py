@@ -241,6 +241,7 @@ class FileTransferManager:
         on_offer: Optional[Callable[[FileOffer], bool]] = None,
         resolve_peer: Optional[Callable[[str, str], tuple[str, str]]] = None,
         image_store: Optional[ImageStore] = None,
+        bind_host: str = "",
     ) -> None:
         """
         :param on_offer: вызывается в потоке приёма; должен вернуть True (принять)
@@ -250,6 +251,7 @@ class FileTransferManager:
         self.node_id = node_id
         self.get_nickname = get_nickname
         self.requested_port = port
+        self.bind_host = bind_host
         self.port = port
         self.get_download_dir = get_download_dir
         self.secret = secret
@@ -277,10 +279,10 @@ class FileTransferManager:
             srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         tune_tcp_socket(srv)
         try:
-            srv.bind(("", self.requested_port))
+            srv.bind((self.bind_host, self.requested_port))
         except OSError as exc:
             log.warning("Порт файлов %d занят (%s), выбираю свободный", self.requested_port, exc)
-            srv.bind(("", 0))
+            srv.bind((self.bind_host, 0))
         srv.listen(16)
         srv.settimeout(0.5)
         self.port = srv.getsockname()[1]

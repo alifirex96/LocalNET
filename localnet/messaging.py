@@ -628,7 +628,8 @@ class PyMessenger(BaseMessenger):
 
     transport_name = "python"
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, bind_host: str = "", **kwargs) -> None:
+        self.bind_host = bind_host
         super().__init__(*args, **kwargs)
         self._server: Optional[socket.socket] = None
         self._threads: list[threading.Thread] = []
@@ -641,10 +642,10 @@ class PyMessenger(BaseMessenger):
         if not _is_windows():  # на Windows SO_REUSEADDR позволяет «украсть» занятый порт
             srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         try:
-            srv.bind(("", self.requested_port))
+            srv.bind((self.bind_host, self.requested_port))
         except OSError as exc:
             log.warning("Порт сообщений %d занят (%s), выбираю свободный", self.requested_port, exc)
-            srv.bind(("", 0))
+            srv.bind((self.bind_host, 0))
         srv.listen(64)
         srv.settimeout(0.5)
         self.port = srv.getsockname()[1]

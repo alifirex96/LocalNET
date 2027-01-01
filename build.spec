@@ -76,6 +76,13 @@ else:
         disable_windowed_traceback=False,
     )
 
+    # The Windows GUI has no stdout. Ship a separate console client in CI.
+    if sys.platform == "win32" and not console:
+        exe_cli = EXE(
+            pyz, a.scripts, a.binaries, a.datas, [],
+            name="LocalNET-console", console=True, strip=False, upx=False,
+        )
+
     # Отдельный исполняемый файл админ-панели (Windows: LocalNET-Admin.exe).
     # В сборке «папкой» (Linux) админ-панель запускается файлом LocalNET-Admin,
     # который make-release.sh кладёт рядом с программой (LocalNET --admin).

@@ -11,13 +11,13 @@
     /accept <id> | /decline <id> — решение по входящему файлу
     /react [like|ok|star|smile|sad] — реакция на последнее полученное сообщение
     /nick <новый ник>     — сменить ник
-    /help, /quit
+    /help, /help en (English), /quit
 """
 
 from __future__ import annotations
 
 import queue
-import shlex
+import re
 import sys
 import threading
 import time
@@ -26,6 +26,44 @@ from datetime import datetime
 from .app import LocalNetCore
 from .models import REACTIONS, EventType, FileOffer, TransferState
 from .utils import human_size, human_speed
+
+
+HELP_EN = """LocalNET | Type a message to send it to everyone online.
+  /peers                         List devices and their IDs
+  /msg "Alice Smith" Hello       Send a private message
+  /send "Alice Smith" "a b.txt"  Offer a file
+  /transfers                     Show transfer IDs and progress
+  /accept ID  /decline ID        Respond to an incoming offer
+  /cancel ID                     Cancel a transfer
+  /react like|ok|star|smile|sad  React to the last incoming message
+  /nick NAME                     Change your display name
+  /quit                          Close the client
+Use a unique device ID prefix instead of a name if there are duplicates.
+"""
+
+
+# Only the recipient is a token. The remaining text is literal, including
+# Windows backslashes, consecutive spaces and quotes in a private message.
+_TARGET = re.compile(r"""^(?:"([^"]+)"|'([^']+)'|([^\s"']\S*))\s+(.+)$""")
+
+
+def _unquote(value: str) -> str:
+    if len(value) >= 2 and value[0] in ('"', "'") and value[-1] == value[0]:
+        return value[1:-1]
+    return value
+
+
+def _target_and_body(value: str, *, is_path: bool) -> tuple[str, str]:
+    match = _TARGET.fullmatch(value)
+    if not match:
+        raise ValueError('/send "Alice Smith" "notes.txt"  |  /msg "Alice Smith" Hello')
+    double, single, plain, body = match.groups()
+    if is_path:
+        body = _unquote(body)
+    target = (double or single or plain).strip()
+    if not target or not body:
+        raise ValueError("Missing recipient or content")
+    return target, body
 
 
 class CliApp:
@@ -40,7 +78,7 @@ class CliApp:
         self.core.start()
         print(f"LocalNET CLI. Ник: {self.core.get_nickname()}, IP: {self.core.local_ip}, "
               f"сообщения TCP {self.core.messenger.port}, файлы TCP {self.core.files.port}. "
-              f"Загрузки: {self.core.config.download_path}. /help — справка.")
+              f"Загрузки: {self.core.config.download_path}. /help — справка, /help en — English.")
         printer = threading.Thread(target=self._event_loop, name="cli-events", daemon=True)
         printer.start()
         try:
@@ -63,27 +101,27 @@ class CliApp:
         if not line.startswith("/"):
             self._send(line, None)
             return True
-        try:
-            parts = shlex.split(line, posix=True)
-        except ValueError:
-            parts = line.split()
-        cmd, args = parts[0].lower(), parts[1:]
+        parts = line.split(maxsplit=1)
+        cmd = parts[0].lower()
+        body = parts[1] if len(parts) == 2 else ""
+        args = body.split()
         try:
             if cmd in ("/quit", "/exit", "/q"):
                 return False
             if cmd == "/help":
-                print(__doc__)
+                print(HELP_EN if body.lower() == "en" else __doc__)
             elif cmd == "/peers":
                 self._print_peers()
-            elif cmd == "/msg" and len(args) >= 2:
-                peer_id = self._message_recipient(args[0])
+            elif cmd == "/msg":
+                target, text = _target_and_body(body, is_path=False)
+                peer_id = self._message_recipient(target)
                 if peer_id:
-                    text = line.split(None, 2)[2] if len(line.split(None, 2)) > 2 else " ".join(args[1:])
                     self._send(text, peer_id)
-            elif cmd == "/send" and len(args) >= 2:
-                peer = self._peer(args[0])
+            elif cmd == "/send":
+                target, path = _target_and_body(body, is_path=True)
+                peer = self._peer(target)
                 if peer:
-                    t = self.core.send_file(peer.node_id, " ".join(args[1:]))
+                    t = self.core.send_file(peer.node_id, path)
                     print(f"→ передача {t.transfer_id[:8]}: «{t.name}» ({human_size(t.size)}) → {peer.nickname}")
             elif cmd == "/transfers":
                 for t in self.core.files.all():
@@ -109,10 +147,10 @@ class CliApp:
                     self.core.react(self.last_received.msg_id, code)
                     print(f"Реакция {REACTIONS[code]} отправлена")
             elif cmd == "/nick" and args:
-                self.core.set_nickname(" ".join(args))
+                self.core.set_nickname(_unquote(body))
                 print(f"Ник изменён: {self.core.get_nickname()}")
             else:
-                print("Неизвестная команда или не хватает аргументов. /help — справка.")
+                print("Неизвестная команда или не хватает аргументов. /help — справка, /help en — English.")
         except (ValueError, OSError) as exc:
             print(f"Ошибка: {exc}")
         return True
