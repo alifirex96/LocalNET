@@ -23,7 +23,11 @@ trap 'rm -rf "$WORK"' EXIT
 
 add_common() {
     cp "$PKG/install.sh" "$PKG/localnet-launcher.sh" "$PKG/localnet.png" "$1/"
-    cp "$ROOT/README.md" "$ROOT/LICENSE" "$1/"
+    cp "$ROOT/README.md" "$ROOT/README.ru.md" "$ROOT/LICENSE" "$ROOT/CHANGELOG.md" \
+       "$ROOT/CONTRIBUTING.md" "$ROOT/SECURITY.md" "$1/"
+    mkdir -p "$1/docs" "$1/packaging/linux"
+    cp "$ROOT"/docs/*.md "$ROOT"/docs/screenshot-*.png "$1/docs/"
+    cp "$PKG/localnet.png" "$1/packaging/linux/"
     chmod +x "$1/install.sh" "$1/localnet-launcher.sh"
 }
 
