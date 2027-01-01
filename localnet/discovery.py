@@ -177,6 +177,8 @@ class PeerRegistry:
     def find(self, query: str) -> Optional[Peer]:
         """Поиск по node_id, нику или IP (для CLI)."""
         q = query.strip().lower()
+        if not q:
+            return None
         with self._lock:
             peers = list(self._peers.values())
         for pred in (
@@ -187,8 +189,9 @@ class PeerRegistry:
             lambda p: p.nickname.lower().startswith(q),
         ):
             matches = [p for p in peers if pred(p)]
+            if len(matches) > 1:
+                raise ValueError("Несколько совпадений. Уточните ID устройства из /peers.")
             if matches:
-                matches.sort(key=lambda p: (not p.online, -p.last_seen))
                 return matches[0]
         return None
 

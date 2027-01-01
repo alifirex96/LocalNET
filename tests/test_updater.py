@@ -26,6 +26,7 @@ def _archive(extra=None):
 
 
 def test_latest_release_uses_matching_asset_with_checksum(monkeypatch):
+    monkeypatch.setattr(updater, "__version__", "0.4.1")
     digest = "a" * 64
     metadata = {"tag_name": TAG, "assets": [{"name": ASSET, "digest": f"sha256:{digest}"}]}
     monkeypatch.setattr(updater, "_fetch", lambda *_: json.dumps(metadata).encode())

@@ -21,8 +21,10 @@ log = logging.getLogger("localnet")
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="localnet", description=f"{APP_NAME} — LAN-мессенджер и файлообменник")
-    p.add_argument("--cli", action="store_true", help="консольный режим вместо GUI")
-    p.add_argument("--admin", action="store_true", help="админ-панель: блокировка пользователей")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--demo", action="store_true", help="Run a local chat and file transfer demo / проверка на одном ПК")
+    mode.add_argument("--cli", action="store_true", help="консольный режим вместо GUI")
+    mode.add_argument("--admin", action="store_true", help="админ-панель: блокировка пользователей")
     p.add_argument("--config", help="путь к файлу настроек JSON")
     p.add_argument("--nickname", help="ник (сохраняется в настройках)")
     p.add_argument("--msg-port", type=int, help="TCP-порт сообщений")
@@ -35,7 +37,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--auto-accept", action="store_true", help="принимать файлы без подтверждения")
     p.add_argument("--debug", action="store_true", help="подробный лог")
     p.add_argument("--version", action="version", version=f"{APP_NAME} {__version__}")
-    return p.parse_args(argv)
+    args = p.parse_args(argv)
+    if args.demo and args.transport not in (None, "python", "auto"):
+        p.error("--demo uses the built-in Python transport")
+    return args
 
 
 def show_fatal_error(text: str) -> None:
@@ -77,6 +82,9 @@ EXIT_ERROR_SHOWN = 3
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.demo:
+        from localnet.demo import run_demo
+        return run_demo()
     if args.admin:
         from localnet.admin import main as admin_main
         return admin_main(["--config", args.config] if args.config else [])
@@ -133,6 +141,11 @@ def _run(args: argparse.Namespace) -> int:
         show_fatal_error(msg)
         return EXIT_ERROR_SHOWN
     return LocalNetGui(LocalNetCore(config)).run()
+
+
+def cli_main() -> int:
+    args = sys.argv[1:]
+    return main(args if "--demo" in args else ["--cli", *args])
 
 
 if __name__ == "__main__":

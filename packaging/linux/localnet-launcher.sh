@@ -13,6 +13,12 @@ LOG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/localnet/logs"
 mkdir -p "$LOG_DIR" 2>/dev/null
 ERR_LOG="$LOG_DIR/launcher.log"
 
+# Keep console output visible when piped, including non-interactive checks.
+console=no
+for arg in "$@"; do
+    case "$arg" in --demo|--cli|--version|--help|-h) console=yes ;; esac
+done
+
 if [ "$MODE" = "binary" ]; then
     set -- "$PREFIX/LocalNET" "$@"
 else
@@ -22,7 +28,7 @@ else
 fi
 
 # Из терминала — обычный запуск: вывод виден сразу, работает --cli.
-if [ -t 0 ] || [ -t 1 ]; then
+if [ "$console" = yes ] || [ -t 0 ] || [ -t 1 ]; then
     exec "$@"
 fi
 

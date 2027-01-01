@@ -17,6 +17,11 @@ dist/
 
 # LocalNET runtime
 localnet.json
+admin_key.json
+admin_state.json
+*.history.db*
+*.attachments/
+out/
 logs/
 *.part
 

@@ -37,6 +37,15 @@ def _png(path, width=32, height=24, color=(220, 90, 125, 127), big=False):
     return path
 
 
+def _announce(sender, receiver):
+    # This fixture has no periodic LAN broadcasts. Simulate discovery again
+    # when reconnecting, even if preparing the file took longer than the TTL.
+    for first, second in ((sender, receiver), (receiver, sender)):
+        presence = Presence("hello", second.node_id, second.get_nickname(), second.messenger.port,
+                            second.files.port, "0.4.1", time.time())
+        first.registry.update(presence, "127.0.0.1")
+
+
 @pytest.fixture
 def peers(tmp_path):
     def create(name):
@@ -49,10 +58,7 @@ def peers(tmp_path):
     sender.start()
     receiver.start()
     try:
-        for first, second in ((sender, receiver), (receiver, sender)):
-            presence = Presence("hello", second.node_id, second.get_nickname(), second.messenger.port,
-                                second.files.port, "0.4.1", time.time())
-            first.registry.update(presence, "127.0.0.1")
+        _announce(sender, receiver)
         yield sender, receiver
     finally:
         sender.stop()
@@ -120,6 +126,7 @@ def test_large_original_resumes_and_success_requires_receiver(tmp_path, peers, m
     failed_receiver, = _wait(sender, receiver, [failed], timeout=35)
     assert failed.state == failed_receiver.state == TransferState.FAILED
     assert not failed_receiver.path
+    _announce(sender, receiver)
     sent = sender.send_file(receiver.node_id, failed.path, image=failed.image, prepared=True, name=failed.name)
     received, = _wait(sender, receiver, [sent], timeout=35)
     assert sent.state == received.state == TransferState.DONE
